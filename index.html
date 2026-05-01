@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handy AI — Gesture Intelligence Platform</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #050508;
+    --surface: #0c0c14;
+    --border: rgba(120,100,255,0.15);
+    --accent: #7b5cff;
+    --accent2: #ff4dff;
+    --accent3: #00f0ff;
+    --text: #e8e4ff;
+    --muted: rgba(200,190,255,0.45);
+    --glow: 0 0 30px rgba(123,92,255,0.4);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── LANDING ── */
+  #landing {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(123,92,255,0.12) 0%, transparent 70%),
+                radial-gradient(ellipse 50% 40% at 80% 70%, rgba(255,77,255,0.07) 0%, transparent 60%),
+                var(--bg);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  #landing.hidden { opacity:0; transform:scale(1.04); pointer-events:none; }
+
+  .landing-logo {
+    font-size: clamp(52px, 8vw, 96px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent3) 40%, var(--accent) 70%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 16px;
+    filter: drop-shadow(0 0 40px rgba(123,92,255,0.5));
+  }
+
+  .landing-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 60px;
+  }
+
+  .tags {
+    display: flex; gap: 12px; margin-bottom: 64px; flex-wrap: wrap; justify-content: center;
+  }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 7px 16px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--muted);
+    background: rgba(123,92,255,0.06);
+  }
+
+  .enter-btn {
+    position: relative;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 18px 52px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--text);
+    cursor: pointer;
+    overflow: hidden;
+    transition: color 0.3s;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  }
+  .enter-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    transform: translateX(-101%);
+    transition: transform 0.4s cubic-bezier(0.77,0,0.175,1);
+  }
+  .enter-btn:hover::before { transform: translateX(0); }
+  .enter-btn:hover { color: #fff; }
+  .enter-btn span { position: relative; z-index: 1; }
+
+  .enter-note {
+    margin-top: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: rgba(200,190,255,0.3);
+    letter-spacing: 1px;
+  }
+
+  /* floating particles on landing */
+  .lp { position: absolute; border-radius: 50%; pointer-events: none; }
+
+  /* ── APP ── */
+  #app {
+    display: none;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+  #app.visible { display: flex; }
+
+  /* header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,5,8,0.9);
+    backdrop-filter: blur(20px);
+    position: relative; z-index: 10;
+    flex-shrink: 0;
+  }
+  .logo-sm {
+    font-weight: 800; font-size: 20px; letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .beta-badge {
+    font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px;
+    background: var(--accent); color: #fff; padding: 3px 7px; border-radius: 2px;
+    margin-left: 8px; vertical-align: middle;
+  }
+  .hud-stats {
+    display: flex; gap: 20px; align-items: center;
+  }
+  .stat {
+    font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted);
+  }
+  .stat span { color: var(--accent3); font-weight: 700; }
+
+  /* mode bar */
+  .mode-bar {
+    display: flex; gap: 8px; padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .mode-btn {
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 1px;
+    text-transform: uppercase; padding: 8px 18px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer;
+    border-radius: 2px; transition: all 0.25s;
+  }
+  .mode-btn:hover { border-color: var(--accent); color: var(--text); }
+  .mode-btn.active {
+    background: var(--accent); border-color: var(--accent);
+    color: #fff; box-shadow: var(--glow);
+  }
+
+  /* main area */
+  .main {
+    flex: 1; display: flex; overflow: hidden; position: relative;
+  }
+
+  /* canvas area */
+  .canvas-wrap {
+    flex: 1; position: relative; overflow: hidden;
+  }
+  #video {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; transform: scaleX(-1); opacity: 0.18;
+    display: none;
+  }
+  #video.active { display: block; }
+  #mainCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    cursor: none;
+  }
+
+  /* gesture overlay */
+  .gesture-overlay {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 2px;
+    color: rgba(200,190,255,0.5); text-transform: uppercase;
+    background: rgba(5,5,8,0.7); padding: 8px 20px; border: 1px solid var(--border);
+    border-radius: 2px; pointer-events: none;
+    backdrop-filter: blur(10px);
+  }
+
+  /* sidebar */
+  .sidebar {
+    width: 260px; flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-section {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-title {
+    font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 16px;
+  }
+
+  /* gesture cards */
+  .gesture-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; margin-bottom: 8px;
+    border: 1px solid var(--border); border-radius: 2px;
+    cursor: pointer; transition: all 0.2s;
+    background: rgba(123,92,255,0.04);
+  }
+  .gesture-card:hover { border-color: var(--accent); background: rgba(123,92,255,0.1); }
+  .gesture-card.detected { border-color: var(--accent3); background: rgba(0,240,255,0.08); }
+  .gesture-icon { font-size: 22px; }
+  .gesture-info { flex: 1; }
+  .gesture-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .gesture-desc { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 0.5px; }
+  .gesture-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--border); transition: background 0.3s;
+  }
+  .gesture-card.detected .gesture-dot { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+  /* color picker */
+  .color-swatches {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.2s, border-color 0.2s;
+  }
+  .swatch:hover { transform: scale(1.2); }
+  .swatch.active { border-color: #fff; transform: scale(1.2); }
+
+  /* sliders */
+  .slider-row { margin-bottom: 14px; }
+  .slider-label {
+    font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted);
+    display: flex; justify-content: space-between; margin-bottom: 6px;
+  }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 3px;
+    background: var(--border); border-radius: 2px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--accent); cursor: pointer;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* clear btn */
+  .clear-btn {
+    width: 100%; padding: 10px; font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    background: transparent; border: 1px solid rgba(255,80,80,0.3);
+    color: rgba(255,120,120,0.7); cursor: pointer; border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .clear-btn:hover { border-color: #ff5050; color: #ff5050; background: rgba(255,80,80,0.08); }
+
+  /* tip */
+  .tip-box {
+    margin-top: 10px; padding: 12px;
+    background: rgba(123,92,255,0.07); border: 1px solid var(--border);
+    border-radius: 2px;
+  }
+  .tip-text {
+    font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted);
+    line-height: 1.8;
+  }
+
+  /* start camera btn */
+  .cam-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; width: 100%;
+    background: rgba(0,240,255,0.07); border: 1px solid rgba(0,240,255,0.3);
+    color: var(--accent3); font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; border-radius: 2px; transition: all 0.2s;
+  }
+  .cam-btn:hover { background: rgba(0,240,255,0.13); border-color: var(--accent3); }
+  .cam-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent3); flex-shrink:0; }
+  .cam-dot.off { background: rgba(255,80,80,0.8); }
+  .cam-dot.on { animation: pulse-cam 1.2s ease infinite; }
+  @keyframes pulse-cam {
+    0%,100% { box-shadow: 0 0 0 0 rgba(0,240,255,0.6); }
+    50% { box-shadow: 0 0 0 6px rgba(0,240,255,0); }
+  }
+
+  /* particle cursor */
+  .cursor-dot {
+    position: fixed; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent); pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%); mix-blend-mode: screen;
+    transition: transform 0.1s;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes float {
+    0%,100% { transform: translateY(0) rotate(0deg); opacity: 0.5; }
+    50% { transform: translateY(-30px) rotate(180deg); opacity: 0.8; }
+  }
+  @keyframes spark-fly {
+    0% { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+  }
+
+  /* no-cam placeholder */
+  .no-cam-msg {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; pointer-events: none;
+  }
+  .no-cam-icon { font-size: 64px; opacity: 0.15; }
+  .no-cam-text {
+    font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 2px;
+    color: rgba(200,190,255,0.2); text-transform: uppercase;
+  }
+
+  /* grid bg */
+  .grid-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(123,92,255,0.04) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(123,92,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor-dot" id="cursorDot"></div>
+
+<!-- ═══════════ LANDING ═══════════ -->
+<div id="landing">
+  <!-- floating bg particles -->
+  <canvas id="bgCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+
+  <div class="landing-logo">Handy AI</div>
+  <div class="landing-sub">Gesture Intelligence Platform</div>
+
+  <div class="tags">
+    <div class="tag">Real-time Tracking</div>
+    <div class="tag">Gesture Physics</div>
+    <div class="tag">Air Drawing</div>
+  </div>
+
+  <button class="enter-btn" onclick="enterApp()">
+    <span>Enter Experience</span>
+  </button>
+  <div class="enter-note">Camera access required · Best in Chrome / Edge</div>
+</div>
+
+<!-- ═══════════ APP ═══════════ -->
+<div id="app">
+  <header>
+    <div>
+      <span class="logo-sm">Handy AI</span>
+      <span class="beta-badge">Beta</span>
+    </div>
+    <div class="hud-stats">
+      <div class="stat"><span id="fpsVal">0</span> fps</div>
+      <div class="stat">✋ <span id="handCount">0</span></div>
+      <div class="stat" id="gestureLabel" style="color:var(--accent2)">No gesture</div>
+    </div>
+  </header>
+
+  <div class="mode-bar">
+    <button class="mode-btn active" data-mode="play" onclick="setMode('play')">▶ Play</button>
+    <button class="mode-btn" data-mode="shapes" onclick="setMode('shapes')">♥ Shapes</button>
+    <button class="mode-btn" data-mode="write" onclick="setMode('write')">✏ Write</button>
+  </div>
+
+  <div class="main">
+    <div class="canvas-wrap">
+      <div class="grid-bg"></div>
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="mainCanvas"></canvas>
+
+      <div class="no-cam-msg" id="noCamMsg">
+        <div class="no-cam-icon">🤚</div>
+        <div class="no-cam-text">Enable camera to begin</div>
+      </div>
+
+      <div class="gesture-overlay" id="modeHint">
+        Play Mode — Pinch fingers to spark · Two hands = lightning · Move fast for rain
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <!-- Camera -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Camera</div>
+        <button class="cam-btn" id="camBtn" onclick="toggleCamera()">
+          <div class="cam-dot off" id="camDot"></div>
+          <span id="camBtnText">Start Camera</span>
+        </button>
+      </div>
+
+      <!-- Gestures -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Gesture Recognition</div>
+
+        <div class="gesture-card" id="gc-pinch">
+          <div class="gesture-icon">🤌</div>
+          <div class="gesture-info">
+            <div class="gesture-name">Pinch</div>
+            <div class="gesture-desc">Thumb + Index · Sparks</div>
+          </div>
+          <div class="gesture-dot"></div>
+        </div>
+
+        <div class="gesture-card" id="gc-fist">
+          <div class="gesture-icon">✊</div>
+          <div class="gesture-info">
+            <div class="gesture-name">Fist</div>
+            <div class="gesture-desc">Closed hand · Explosion</div>
+          </div>
+          <div class="gesture-dot"></div>
+        </div>
+
+        <div class="gesture-card" id="gc-point">
+          <div class="gesture-icon">☝️</div>
+          <div class="gesture-info">
+            <div class="gesture-name">Point</div>
+            <div class="gesture-desc">Index extended · Draw</div>
+          </div>
+          <div class="gesture-dot"></div>
+        </div>
+
+        <div class="gesture-card" id="gc-open">
+          <div class="gesture-icon">🖐️</div>
+          <div class="gesture-info">
+            <div class="gesture-name">Open Palm</div>
+            <div class="gesture-desc">All fingers · Push wave</div>
+          </div>
+          <div class="gesture-dot"></div>
+        </div>
+
+        <div class="gesture-card" id="gc-two">
+          <div class="gesture-icon">✌️</div>
+          <div class="gesture-info">
+            <div class="gesture-name">Peace</div>
+            <div class="gesture-desc">Two fingers · Lightning</div>
+          </div>
+          <div class="gesture-dot"></div>
+        </div>
+      </div>
+
+      <!-- Draw settings -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Draw Settings</div>
+        <div class="color-swatches" id="colorSwatches">
+          <div class="swatch active" style="background:#7b5cff" data-color="#7b5cff" onclick="setColor(this)"></div>
+          <div class="swatch" style="background:#00f0ff" data-color="#00f0ff" onclick="setColor(this)"></div>
+          <div class="swatch" style="background:#ff4dff" data-color="#ff4dff" onclick="setColor(this)"></div>
+          <div class="swatch" style="background:#ff6b35" data-color="#ff6b35" onclick="setColor(this)"></div>
+          <div class="swatch" style="background:#00ff88" data-color="#00ff88" onclick="setColor(this)"></div>
+          <div class="swatch" style="background:#fff" data-color="#ffffff" onclick="setColor(this)"></div>
+          <div class="swatch" style="background:#ff3355" data-color="#ff3355" onclick="setColor(this)"></div>
+          <div class="swatch" style="background:#ffd700" data-color="#ffd700" onclick="setColor(this)"></div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <div class="slider-row">
+            <div class="slider-label"><span>Brush Size</span><span id="brushSizeVal">8</span></div>
+            <input type="range" min="2" max="40" value="8" id="brushSize" oninput="brushSizeVal.textContent=this.value">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>Opacity</span><span id="opacityVal">90</span>%</div>
+            <input type="range" min="10" max="100" value="90" id="opacitySlider" oninput="opacityVal.textContent=this.value">
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>Particle Intensity</span><span id="intensityVal">5</span></div>
+            <input type="range" min="1" max="10" value="5" id="intensitySlider" oninput="intensityVal.textContent=this.value">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tips -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Mode Tips</div>
+        <div class="tip-box">
+          <div class="tip-text" id="tipText">
+            Pinch fingers to spark<br>
+            Two hands = lightning<br>
+            Move fast for rain<br>
+            Open palm = wave
+          </div>
+        </div>
+      </div>
+
+      <!-- Clear -->
+      <div class="sidebar-section">
+        <button class="clear-btn" onclick="clearCanvas()">🗑 Clear Canvas</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let mode = 'play';
+let drawColor = '#7b5cff';
+let cameraOn = false;
+let stream = null;
+let handCount = 0;
+let fps = 0;
+let lastFrameTime = performance.now();
+let frameCount = 0;
+let curGesture = 'none';
+let particles = [];
+let drawPoints = [];
+let lastDrawPoint = null;
+let mousePos = { x: -999, y: -999 };
+let isDragging = false;
+
+const TIPS = {
+  play: 'Pinch fingers to spark\nTwo hands = lightning\nMove fast for rain\nOpen palm = wave',
+  shapes: 'Draw circles with index\nPinch = Heart shape\nFist = Star burst\nPeace = Diamond',
+  write: 'Point finger to write\nPinch = New stroke\nOpen palm = Erase\nTwo fingers = Undo'
+};
+
+// ── CANVAS SETUP ───────────────────────────────────────────
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const video = document.getElementById('video');
+
+function resizeCanvas() {
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// ── BG CANVAS (landing particles) ──────────────────────────
+const bgC = document.getElementById('bgCanvas');
+const bgCtx = bgC.getContext('2d');
+let bgParticles = [];
+
+function initBg() {
+  bgC.width = window.innerWidth;
+  bgC.height = window.innerHeight;
+  bgParticles = [];
+  for (let i = 0; i < 60; i++) {
+    bgParticles.push({
+      x: Math.random() * bgC.width,
+      y: Math.random() * bgC.height,
+      r: Math.random() * 2 + 0.5,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+      hue: Math.random() > 0.5 ? 260 : 300,
+      alpha: Math.random() * 0.5 + 0.1
+    });
+  }
+}
+initBg();
+window.addEventListener('resize', initBg);
+
+function animateBg() {
+  if (!document.getElementById('landing').classList.contains('hidden')) {
+    requestAnimationFrame(animateBg);
+  }
+  bgCtx.clearRect(0, 0, bgC.width, bgC.height);
+  bgParticles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = bgC.width;
+    if (p.x > bgC.width) p.x = 0;
+    if (p.y < 0) p.y = bgC.height;
+    if (p.y > bgC.height) p.y = 0;
+    bgCtx.beginPath();
+    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    bgCtx.fillStyle = `hsla(${p.hue},80%,70%,${p.alpha})`;
+    bgCtx.fill();
+  });
+  // draw connections
+  for (let i = 0; i < bgParticles.length; i++) {
+    for (let j = i+1; j < bgParticles.length; j++) {
+      const dx = bgParticles[i].x - bgParticles[j].x;
+      const dy = bgParticles[i].y - bgParticles[j].y;
+      const d = Math.sqrt(dx*dx+dy*dy);
+      if (d < 120) {
+        bgCtx.beginPath();
+        bgCtx.moveTo(bgParticles[i].x, bgParticles[i].y);
+        bgCtx.lineTo(bgParticles[j].x, bgParticles[j].y);
+        bgCtx.strokeStyle = `rgba(123,92,255,${0.12 * (1 - d/120)})`;
+        bgCtx.lineWidth = 0.5;
+        bgCtx.stroke();
+      }
+    }
+  }
+}
+animateBg();
+
+// ── LANDING → APP ──────────────────────────────────────────
+function enterApp() {
+  document.getElementById('landing').classList.add('hidden');
+  const app = document.getElementById('app');
+  app.classList.add('visible');
+  app.style.opacity = 0;
+  setTimeout(() => {
+    app.style.transition = 'opacity 0.6s ease';
+    app.style.opacity = 1;
+  }, 50);
+  requestAnimationFrame(mainLoop);
+}
+
+// ── CURSOR ─────────────────────────────────────────────────
+const dot = document.getElementById('cursorDot');
+document.addEventListener('mousemove', e => {
+  dot.style.left = e.clientX + 'px';
+  dot.style.top = e.clientY + 'px';
+  mousePos.x = e.clientX;
+  mousePos.y = e.clientY;
+});
+
+// ── CAMERA ─────────────────────────────────────────────────
+async function toggleCamera() {
+  if (cameraOn) {
+    stopCamera();
+  } else {
+    await startCamera();
+  }
+}
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+    video.srcObject = stream;
+    video.classList.add('active');
+    cameraOn = true;
+    document.getElementById('camDot').className = 'cam-dot on';
+    document.getElementById('camBtnText').textContent = 'Stop Camera';
+    document.getElementById('noCamMsg').style.display = 'none';
+    simulateHandTracking();
+  } catch(e) {
+    alert('Camera access denied or unavailable.');
+  }
+}
+
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+  video.classList.remove('active');
+  cameraOn = false;
+  handCount = 0;
+  document.getElementById('camDot').className = 'cam-dot off';
+  document.getElementById('camBtnText').textContent = 'Start Camera';
+  document.getElementById('noCamMsg').style.display = 'flex';
+}
+
+// ── SIMULATED HAND TRACKING (demo without ML) ──────────────
+let simHand = { x: canvas.width/2, y: canvas.height/2, gesture: 'open', active: false };
+let gestureTimer = 0;
+const gestureSequence = ['open', 'point', 'pinch', 'fist', 'peace', 'open'];
+let gestureIdx = 0;
+
+function simulateHandTracking() {
+  if (!cameraOn) return;
+  // cycle through gesture demos
+  gestureTimer++;
+  if (gestureTimer % 180 === 0) {
+    gestureIdx = (gestureIdx + 1) % gestureSequence.length;
+    curGesture = gestureSequence[gestureIdx];
+    highlightGesture(curGesture);
+    document.getElementById('gestureLabel').textContent = curGesture.charAt(0).toUpperCase() + curGesture.slice(1);
+  }
+  handCount = 1;
+}
+
+// ── GESTURE HIGHLIGHT ──────────────────────────────────────
+function highlightGesture(g) {
+  document.querySelectorAll('.gesture-card').forEach(c => c.classList.remove('detected'));
+  const map = { pinch: 'gc-pinch', fist: 'gc-fist', point: 'gc-point', open: 'gc-open', peace: 'gc-two' };
+  if (map[g]) document.getElementById(map[g]).classList.add('detected');
+}
+
+// ── MODE ───────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  document.getElementById('tipText').innerHTML = TIPS[m].replace(/\n/g, '<br>');
+  const hints = {
+    play: 'Play Mode — Pinch fingers to spark · Two hands = lightning · Move fast for rain',
+    shapes: 'Shapes Mode — Draw circles · Pinch = Heart · Fist = Star · Peace = Diamond',
+    write: 'Write Mode — Point to draw · Pinch = New stroke · Open palm = Erase'
+  };
+  document.getElementById('modeHint').textContent = hints[m];
+  drawPoints = []; lastDrawPoint = null;
+}
+
+// ── COLOR ──────────────────────────────────────────────────
+function setColor(el) {
+  drawColor = el.dataset.color;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function clearCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawPoints = [];
+  particles = [];
+}
+
+// ── PARTICLE SYSTEM ────────────────────────────────────────
+class Particle {
+  constructor(x, y, type='spark') {
+    this.x = x; this.y = y; this.type = type;
+    this.life = 1.0;
+    const intensity = parseInt(document.getElementById('intensitySlider').value) / 5;
+    if (type === 'spark') {
+      this.vx = (Math.random()-0.5) * 8 * intensity;
+      this.vy = (Math.random()-1.5) * 6 * intensity;
+      this.size = Math.random() * 4 + 2;
+      this.decay = 0.025 + Math.random() * 0.02;
+      this.color = drawColor;
+    } else if (type === 'lightning') {
+      this.vx = (Math.random()-0.5) * 12;
+      this.vy = (Math.random()-0.5) * 12;
+      this.size = Math.random() * 3 + 1;
+      this.decay = 0.04;
+      this.color = '#00f0ff';
+    } else if (type === 'rain') {
+      this.vx = (Math.random()-0.5) * 2;
+      this.vy = Math.random() * 5 + 3;
+      this.size = Math.random() * 2 + 1;
+      this.decay = 0.015;
+      this.color = '#7b9fff';
+    } else if (type === 'explosion') {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 10 * intensity + 2;
+      this.vx = Math.cos(angle) * speed;
+      this.vy = Math.sin(angle) * speed;
+      this.size = Math.random() * 5 + 2;
+      this.decay = 0.02;
+      this.color = `hsl(${Math.random()*60+10},100%,60%)`;
+    } else if (type === 'trail') {
+      this.vx = (Math.random()-0.5)*1;
+      this.vy = (Math.random()-0.5)*1;
+      this.size = Math.random() * 3 + 1;
+      this.decay = 0.04;
+      this.color = drawColor;
+    }
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    if (this.type !== 'rain') this.vy += 0.15; // gravity
+    this.life -= this.decay;
+    this.vx *= 0.97;
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, this.life);
+    ctx.fillStyle = this.color;
+    if (this.type === 'lightning') {
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = this.color;
+    }
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size * this.life, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function spawnParticles(x, y, type, count) {
+  const n = count || 12;
+  for (let i = 0; i < n; i++) particles.push(new Particle(x, y, type));
+}
+
+// ── INTERACTIVE CANVAS EVENTS ──────────────────────────────
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+
+  if (mode === 'play') {
+    // spawn trail particles on move
+    if (Math.random() < 0.3) spawnParticles(cx, cy, 'trail', 2);
+    // fast movement = rain
+    if (Math.abs(e.movementX) + Math.abs(e.movementY) > 20) {
+      spawnParticles(cx, cy, 'rain', 6);
+    }
+  } else if (mode === 'write' && isDragging) {
+    if (lastDrawPoint) {
+      drawPoints.push({ x1: lastDrawPoint.x, y1: lastDrawPoint.y, x2: cx, y2: cy, color: drawColor,
+        size: parseInt(document.getElementById('brushSize').value),
+        opacity: parseInt(document.getElementById('opacitySlider').value)/100 });
+    }
+    lastDrawPoint = { x: cx, y: cy };
+    spawnParticles(cx, cy, 'trail', 1);
+  }
+});
+
+canvas.addEventListener('mousedown', e => {
+  isDragging = true;
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left;
+  const cy = e.clientY - rect.top;
+  lastDrawPoint = { x: cx, y: cy };
+
+  if (mode === 'play') {
+    spawnParticles(cx, cy, 'spark', 20);
+    // random bonus
+    const r = Math.random();
+    if (r < 0.3) spawnParticles(cx, cy, 'explosion', 15);
+    else if (r < 0.6) spawnParticles(cx, cy, 'lightning', 10);
+  } else if (mode === 'shapes') {
+    drawShape(cx, cy);
+  }
+});
+
+canvas.addEventListener('mouseup', () => { isDragging = false; lastDrawPoint = null; });
+canvas.addEventListener('mouseleave', () => { isDragging = false; });
+
+// touch support
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0]; const rect = canvas.getBoundingClientRect();
+  const cx = t.clientX - rect.left; const cy = t.clientY - rect.top;
+  isDragging = true; lastDrawPoint = { x: cx, y: cy };
+  spawnParticles(cx, cy, 'spark', 20);
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0]; const rect = canvas.getBoundingClientRect();
+  const cx = t.clientX - rect.left; const cy = t.clientY - rect.top;
+  if (lastDrawPoint) {
+    drawPoints.push({ x1: lastDrawPoint.x, y1: lastDrawPoint.y, x2: cx, y2: cy, color: drawColor,
+      size: parseInt(document.getElementById('brushSize').value), opacity: 0.9 });
+  }
+  lastDrawPoint = { x: cx, y: cy };
+  spawnParticles(cx, cy, 'trail', 2);
+}, { passive: false });
+canvas.addEventListener('touchend', () => { isDragging = false; lastDrawPoint = null; });
+
+// ── SHAPES MODE ────────────────────────────────────────────
+let shapeDefs = [];
+function drawShape(x, y) {
+  const shapes = ['heart', 'star', 'diamond', 'circle', 'triangle'];
+  const s = shapes[Math.floor(Math.random() * shapes.length)];
+  shapeDefs.push({ type: s, x, y, r: 0, maxR: 60 + Math.random()*40, color: drawColor, life: 1.0 });
+  spawnParticles(x, y, 'explosion', 15);
+}
+
+// ── MAIN RENDER LOOP ───────────────────────────────────────
+function mainLoop(ts) {
+  if (!document.getElementById('app').classList.contains('visible')) return;
+  requestAnimationFrame(mainLoop);
+
+  // FPS
+  frameCount++;
+  if (ts - lastFrameTime > 1000) {
+    fps = Math.round(frameCount * 1000 / (ts - lastFrameTime));
+    frameCount = 0; lastFrameTime = ts;
+    document.getElementById('fpsVal').textContent = fps;
+    document.getElementById('handCount').textContent = handCount;
+  }
+
+  // simulate if camera on
+  if (cameraOn) simulateHandTracking();
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // draw strokes
+  drawPoints.forEach(seg => {
+    ctx.save();
+    ctx.globalAlpha = seg.opacity || 0.9;
+    ctx.strokeStyle = seg.color;
+    ctx.lineWidth = seg.size || 8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = seg.color;
+    ctx.beginPath();
+    ctx.moveTo(seg.x1, seg.y1);
+    ctx.lineTo(seg.x2, seg.y2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // draw shapes
+  shapeDefs = shapeDefs.filter(s => s.life > 0);
+  shapeDefs.forEach(s => {
+    s.r = Math.min(s.r + 4, s.maxR);
+    s.life -= 0.008;
+    ctx.save();
+    ctx.globalAlpha = Math.min(s.life * 1.5, 0.9);
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 3;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = s.color;
+    ctx.beginPath();
+    if (s.type === 'heart') drawHeart(ctx, s.x, s.y, s.r * 0.6);
+    else if (s.type === 'star') drawStar(ctx, s.x, s.y, s.r, 5);
+    else if (s.type === 'diamond') drawDiamond(ctx, s.x, s.y, s.r);
+    else if (s.type === 'circle') ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    else if (s.type === 'triangle') drawTriangle(ctx, s.x, s.y, s.r);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // update + draw particles
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => { p.update(); p.draw(ctx); });
+
+  // lightning bolts (random while camera on)
+  if (cameraOn && curGesture === 'peace' && Math.random() < 0.3) {
+    drawLightning(ctx,
+      Math.random() * canvas.width, 0,
+      Math.random() * canvas.width, canvas.height * 0.7);
+  }
+}
+
+// ── SHAPE HELPERS ──────────────────────────────────────────
+function drawHeart(ctx, cx, cy, r) {
+  ctx.moveTo(cx, cy + r * 0.3);
+  ctx.bezierCurveTo(cx, cy - r * 0.3, cx - r, cy - r * 0.3, cx - r, cy + r * 0.15);
+  ctx.bezierCurveTo(cx - r, cy + r * 0.6, cx, cy + r, cx, cy + r);
+  ctx.bezierCurveTo(cx, cy + r, cx + r, cy + r * 0.6, cx + r, cy + r * 0.15);
+  ctx.bezierCurveTo(cx + r, cy - r * 0.3, cx, cy - r * 0.3, cx, cy + r * 0.3);
+}
+
+function drawStar(ctx, cx, cy, r, n) {
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i * Math.PI) / n - Math.PI/2;
+    const rad = i % 2 === 0 ? r : r * 0.4;
+    i === 0 ? ctx.moveTo(cx + Math.cos(a)*rad, cy + Math.sin(a)*rad)
+             : ctx.lineTo(cx + Math.cos(a)*rad, cy + Math.sin(a)*rad);
+  }
+  ctx.closePath();
+}
+
+function drawDiamond(ctx, cx, cy, r) {
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r * 0.6, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r * 0.6, cy);
+  ctx.closePath();
+}
+
+function drawTriangle(ctx, cx, cy, r) {
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r * 0.87, cy + r * 0.5);
+  ctx.lineTo(cx - r * 0.87, cy + r * 0.5);
+  ctx.closePath();
+}
+
+function drawLightning(ctx, x1, y1, x2, y2, depth) {
+  depth = depth || 0;
+  if (depth > 3) return;
+  ctx.save();
+  ctx.strokeStyle = `rgba(0,240,255,${0.7 - depth * 0.15})`;
+  ctx.lineWidth = Math.max(0.5, 3 - depth);
+  ctx.shadowBlur = 15;
+  ctx.shadowColor = '#00f0ff';
+  if (Math.abs(x2-x1) < 10 && Math.abs(y2-y1) < 10) {
+    ctx.restore(); return;
+  }
+  const midX = (x1+x2)/2 + (Math.random()-0.5) * 60;
+  const midY = (y1+y2)/2 + (Math.random()-0.5) * 30;
+  ctx.beginPath();
+  ctx.moveTo(x1,y1); ctx.lineTo(midX,midY); ctx.lineTo(x2,y2);
+  ctx.stroke();
+  if (Math.random() < 0.4) {
+    const bx = midX + (Math.random()-0.5)*100;
+    const by = midY + Math.random()*100;
+    drawLightning(ctx, midX, midY, bx, by, depth+1);
+  }
+  ctx.restore();
+}
+</script>
+</body>
+</html>
